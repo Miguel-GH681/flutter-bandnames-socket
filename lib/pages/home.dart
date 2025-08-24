@@ -13,12 +13,24 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  List<Band> bands = [
-    Band(id: '1', name: 'Metallica', votes: 50),
-    Band(id: '2', name: 'Queen', votes: 85),
-    Band(id: '3', name: 'Pink Floyd', votes: 100),
-    Band(id: '4', name: 'Bon Jovi', votes: 40)
-  ];
+  List<Band> bands = [];
+
+  @override
+  void initState() {
+    final socketService = Provider.of<SocketService>(context, listen: false);
+    socketService.socket.on('active-bands', (bands){
+      this.bands = (bands as List).map( (band) => Band.fromMap(band)).toList();
+      setState(() { });
+    });
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    final socketService = Provider.of<SocketService>(context, listen: false);
+    socketService.socket.off('active-bands');
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +63,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _bandTile(Band band) {
+
+    final socketService = Provider.of<SocketService>(context, listen: false);
+
     return Dismissible(
       key: Key(band.id!),
       direction: DismissDirection.startToEnd,
       onDismissed: (direction){
-        print(direction);
+        socketService.socket.emit('delete-band', {'id': band.id});
       },
       background: Container(
         padding: EdgeInsets.only(left: 10),
@@ -74,7 +89,7 @@ class _HomePageState extends State<HomePage> {
         title: Text(band.name!),
         trailing: Text('${ band.votes }', style: TextStyle(fontSize: 20)),
         onTap: (){
-          print(band.name);
+          socketService.socket.emit('vote-band', { 'id': band.id });
         },
       ),
     );
@@ -106,12 +121,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   addNameToList(String name){
-    print(name);
     if(name.isNotEmpty) {
-      bands.add(Band(id: (bands.length + 1).toString(), name: name, votes: 0));
-      setState(() {});
+      final socketService = Provider.of<SocketService>(context, listen: false);
+      socketService.socket.emit('create-band', {
+        'name': name
+      });
     }
-
     Navigator.pop(context);
   }
 }

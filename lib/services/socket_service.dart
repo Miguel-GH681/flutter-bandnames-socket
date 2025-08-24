@@ -33,8 +33,6 @@ class SocketService with ChangeNotifier{
     _socket.on('nuevo-mensaje', ( payload ){
       print('Nuevo mensaje: $payload');
     });
-
-
   }
 
   ServerStatus get serverStatus => _serverStatus;
